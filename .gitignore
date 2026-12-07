@@ -1,2 +1,6 @@
 .wrangler/
 tools/node_modules/
+.wrangler/
+node_modules/
+.push-payload.json
+.DS_Store

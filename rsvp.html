@@ -42,8 +42,8 @@
   <div id="controls">
     <button id="play" class="primary">Play (space)</button>
     <button id="restart">Restart (R)</button>
-    <label>Speed <input id="wpm" type="range" min="150" max="900" step="10" value="350"> <span id="wpmVal">350</span> wpm</label>
-    <label><input id="audio" type="checkbox"> Audio</label>
+    <label>Rate <input id="wpm" type="range" min="150" max="900" step="10" value="350"> <span id="wpmVal">350</span></label>
+    <label><input id="audio" type="checkbox" checked> Audio (drives display)</label>
   </div>
   <div id="status"></div>
   <div class="pane">
@@ -55,7 +55,7 @@
   <div class="pane">
     <h2>Keys</h2>
     <div style="font-size:12px;color:#888;">
-      <kbd>space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> &minus;/+10 wpm · <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> sentence back/fwd · <kbd>A</kbd> toggle audio
+      <kbd>space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> &minus;/+ rate · <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> sentence back/fwd · <kbd>A</kbd> toggle audio
     </div>
   </div>
 </main>
@@ -136,95 +136,130 @@ function speechRate(wpm) {
   return Math.min(1.6, Math.max(0.7, Math.round(r * 100) / 100));
 }
 
-class Speaker {
-  constructor() { this.sentence = ""; this.queue = []; this.on = false; }
-  enable() { this.on = true; }
-  toggle() { this.on = !this.on; if (!this.on) speechSynthesis.cancel(); return this.on; }
-  feed(tokens) { this.queue.push(...tokens); this.#drain(); }
-  #drain() {
-    if (!this.on) return;
-    while (this.queue.length) {
-      const tok = this.queue.shift();
-      this.sentence += tok.text + " ";
-      if (tok.endSentence || tok.endParagraph) {
-        const s = this.sentence.trim();
-        this.sentence = "";
-        if (s) {
-          const u = new SpeechSynthesisUtterance(s);
-          u.rate = speechRate(state.wpm);
-          speechSynthesis.speak(u);
-        }
-      }
-    }
-  }
-  stop() { speechSynthesis.cancel(); this.sentence = ""; this.queue = []; }
-}
-
 class Reader {
-  constructor(stage, wordEl, progressEl, speaker) {
-    this.tokens = []; this.i = 0; this.timer = 0; this.playing = false;
-    this.wordEl = wordEl; this.progressEl = progressEl; this.speaker = speaker;
+  constructor(wordEl, progressEl) {
+    this.tokens = []; this.i = 0; this.playing = false; this.mode = "timer";
+    this.timer = 0; this.wordEl = wordEl; this.progressEl = progressEl;
   }
-  load(tokens) {
-    this.stop();
-    this.tokens = tokens; this.i = 0; this.progressEl.style.width = "0%";
-    this.#render();
-  }
+  load(tokens) { this.pause(); this.tokens = tokens; this.i = 0; this.#render(); }
   append(tokens) { this.tokens.push(...tokens); if (!this.playing) this.#render(); }
-  play() {
-    if (this.playing || this.i >= this.tokens.length) return;
-    this.playing = true;
-    this.#tick();
-  }
+  showAt(i) { this.i = Math.max(0, Math.min(this.tokens.length, i)); this.#render(); }
+  play() { this.playing = true; if (this.mode === "timer") this.#tick(); }
   pause() { this.playing = false; clearTimeout(this.timer); }
-  stop() { this.pause(); }
-  restart() { this.i = 0; this.progressEl.style.width = "0%"; this.#render(); }
-  skip(delta) {
+  restart() { this.showAt(0); }
+  skipSentence(delta) {
     const was = this.playing;
     this.pause();
-    let i = this.i;
-    const pred = delta < 0
-      ? () => i > 0 && this.tokens[i - 1].endSentence
-      : () => this.tokens[i]?.endSentence;
-    i += delta > 0 ? 1 : -1;
-    while (i > 0 && i < this.tokens.length && !pred()) i += delta > 0 ? 1 : -1;
-    this.i = Math.max(0, Math.min(this.tokens.length, i + (delta > 0 ? 1 : 0)));
-    this.#render();
-    if (was) this.play();
+    let i = this.i + (delta > 0 ? 1 : -1);
+    while (i > 0 && i < this.tokens.length && !this.tokens[i]?.endSentence) i += delta > 0 ? 1 : -1;
+    this.showAt(Math.max(0, i + (delta > 0 ? 1 : 0)));
+    if (was) presenter.resume();
   }
   #render() {
     const tok = this.tokens[this.i];
     if (!tok) { this.wordEl.dataset.pre = ""; this.wordEl.dataset.post = ""; return; }
     const [pre, post] = splitWord(tok.text);
     this.wordEl.dataset.pre = pre; this.wordEl.dataset.post = post;
-    this.progressEl.style.width = `${(this.i / this.tokens.length) * 100}%`;
+    this.progressEl.style.width = this.tokens.length ? `${(this.i / this.tokens.length) * 100}%` : "0%";
   }
   #tick() {
     const tok = this.tokens[this.i];
-    if (!tok) { this.playing = false; return; }
+    if (!tok || this.mode !== "timer") { this.playing = false; return; }
     this.#render();
-    this.speaker.feed([tok]);
     this.i++;
     this.timer = setTimeout(() => this.#tick(), delayMs(tok, state.wpm));
   }
 }
 
+// Speaks sentences; display advances on word-boundary events, so what you
+// hear and what you see are the same word at the same instant.
+class Presenter {
+  constructor(reader) {
+    this.reader = reader; this.mode = "timer";
+    this.active = null; // { u, spans: [{ start, tokIdx }] }
+    this.watchdog = 0;
+  }
+  useAudio(on) {
+    const was = this.reader.playing;
+    if (!on) {
+      speechSynthesis.cancel(); this.active = null; clearTimeout(this.watchdog);
+      this.mode = "timer"; this.reader.mode = "timer";
+      if (was) { this.reader.playing = true; this.reader.play(); }
+      return;
+    }
+    this.pause();
+    this.mode = "follow"; this.reader.mode = "follow";
+    if (was) this.resume();
+  }
+  pause() {
+    this.reader.pause(); clearTimeout(this.watchdog);
+    if (this.mode === "follow") speechSynthesis.cancel();
+  }
+  resume() {
+    this.reader.playing = true;
+    if (this.mode === "follow") this.#speakFrom(this.reader.i);
+    else this.reader.play();
+  }
+  #speakFrom(idx) {
+    if (idx >= this.reader.tokens.length) { this.reader.playing = false; return; }
+    let end = idx;
+    while (end < this.reader.tokens.length && !(end > idx && this.reader.tokens[end - 1].endSentence)) end++;
+    const spans = [];
+    let text = "";
+    for (let t = idx; t < end; t++) {
+      spans.push({ start: text.length, tokIdx: t });
+      text += (t > idx ? " " : "") + this.reader.tokens[t].text;
+    }
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = speechRate(state.wpm);
+    const active = { u, spans };
+    this.active = active;
+    u.onboundary = (e) => {
+      if (this.active !== active) return;
+      if (e.name && e.name !== "word") return;
+      const s = active.spans.find((sp) => sp.start <= e.charIndex) ?? active.spans.at(-1);
+      if (s) this.reader.showAt(s.tokIdx);
+    };
+    u.onend = () => {
+      if (this.active !== active) return;
+      this.reader.showAt(end);
+      this.#speakFrom(end);
+    };
+    u.onerror = () => { if (this.active === active) this.fallback(active, idx, end); };
+    speechSynthesis.speak(u);
+    // If this engine never fires boundary events, estimate instead of freezing.
+    clearTimeout(this.watchdog);
+    this.watchdog = setTimeout(() => {
+      if (this.active === active && speechSynthesis.speaking) this.fallback(active, idx, end);
+    }, 900);
+  }
+  fallback(active, idx, end) {
+    if (this.active !== active) return;
+    speechSynthesis.cancel();
+    this.active = null;
+    this.mode = "timer"; this.reader.mode = "timer";
+    setStatus("audio has no word events here; estimating");
+    this.reader.showAt(idx);
+    this.reader.play();
+  }
+}
+
 const $ = (id) => document.getElementById(id);
 const state = { wpm: 350 };
-const speaker = new Speaker();
-const reader = new Reader(null, $("word"), $("progress"), speaker);
+const reader = new Reader($("word"), $("progress"));
+const presenter = new Presenter(reader);
 const setStatus = (s) => $("status").textContent = s;
+window.__rsvp = { reader, presenter }; // debug handle
 
-function loadPaste() { reader.load(tokenize($("paste").value)); speaker.stop(); }
+function loadPaste() { reader.load(tokenize($("paste").value)); }
 
 $("play").onclick = () => {
-  speaker.enable();
   if (!reader.tokens.length) loadPaste();
-  reader.playing ? (reader.pause(), $("play").textContent = "Play (space)") : (reader.play(), $("play").textContent = "Pause (space)");
+  reader.playing ? (presenter.pause(), $("play").textContent = "Play (space)") : (presenter.resume(), $("play").textContent = "Pause (space)");
 };
-$("restart").onclick = () => { reader.restart(); };
+$("restart").onclick = () => { const was = reader.playing; presenter.pause(); reader.restart(); if (was) presenter.resume(); };
 $("wpm").oninput = (e) => { state.wpm = +e.target.value; $("wpmVal").textContent = state.wpm; };
-$("audio").onchange = (e) => { e.target.checked ? speaker.enable() : speaker.stop(); };
+$("audio").onchange = (e) => presenter.useAudio(e.target.checked);
 $("paste").oninput = () => { if (!reader.playing) loadPaste(); };
 
 let es = null;
@@ -238,7 +273,7 @@ $("connect").onclick = () => {
   es.addEventListener("chunk", (ev) => {
     const { text } = JSON.parse(ev.data);
     const toks = buf.push(text);
-    if (toks.length) { reader.append(toks); if (!reader.playing) { reader.restart(); reader.play(); } }
+    if (toks.length) { reader.append(toks); if (!reader.playing) { reader.restart(); presenter.resume(); } }
   });
   es.addEventListener("done", () => {
     const tail = buf.flush();
@@ -252,12 +287,13 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "r" || e.key === "R") $("restart").click();
   else if (e.key === "ArrowLeft") $("wpm").value = state.wpm = Math.max(150, state.wpm - 10), $("wpm").dispatchEvent(new Event("input", { bubbles: true }));
   else if (e.key === "ArrowRight") $("wpm").value = state.wpm = Math.min(900, state.wpm + 10), $("wpm").dispatchEvent(new Event("input", { bubbles: true }));
-  else if (e.key === "ArrowUp") { e.preventDefault(); reader.skip(-1); }
-  else if (e.key === "ArrowDown") { e.preventDefault(); reader.skip(1); }
-  else if (e.key === "a" || e.key === "A") $("audio").checked = speaker.toggle();
+  else if (e.key === "ArrowUp") { e.preventDefault(); reader.skipSentence(-1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); reader.skipSentence(1); }
+  else if (e.key === "a" || e.key === "A") { const cb = $("audio"); cb.checked = !cb.checked; cb.dispatchEvent(new Event("change", { bubbles: true })); }
 });
 
 setStatus("ready");
+presenter.useAudio($("audio").checked);
 </script>
 </body>
 </html>

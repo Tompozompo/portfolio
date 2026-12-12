@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honk Hole 🪿</title>
+<style>
+  body { margin: 0; height: 100vh; overflow: hidden; background: radial-gradient(circle at 50% 30%, #7ec8e3 0%, #4a90b8 55%, #2d5f7a 100%); font-family: system-ui, sans-serif; user-select: none; }
+  canvas { position: absolute; inset: 0; }
+  #hud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.4); pointer-events: none; }
+  #honks { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 800; }
+  #rate { opacity: .85; }
+  #buff { color: #ffd24a; font-weight: 700; visibility: hidden; }
+  #shop { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: .6em; flex-wrap: wrap; justify-content: center; }
+  .shopBtn { border: none; border-radius: 14px; padding: .7em 1em; min-width: 150px; background: rgba(255,255,255,.92); font-size: 1rem; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,.25); transition: transform .08s; }
+  .shopBtn:hover { transform: translateY(-2px); }
+  .shopBtn:disabled { opacity: .45; cursor: default; transform: none; }
+  .shopBtn .cost { display: block; font-size: .8rem; color: #777; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="honks">0 honks</div>
+  <div id="rate"></div>
+  <div id="buff">✨ GOLDEN GOOSE ×7 ✨</div>
+</div>
+<div id="shop"></div>
+<script>
+function createGame() {
+  return { honks: 0, perClick: 1, upgradesOwned: { beak: 0, feathers: 0, flock: 0 } };
+}
+
+function clickGoose(game) {
+  return {
+    honks: game.honks + game.perClick,
+    perClick: game.perClick,
+    upgradesOwned: { ...game.upgradesOwned }
+  };
+}
+
+function productionPerSecond(game) {
+  // : PURE — honks/second from upgrades owned.
+  // Each 'beak' adds 0.5/s, each 'feathers' adds 2/s, each 'flock' adds 10/s.
+  // Example: productionPerSecond({ upgradesOwned: { beak: 2, feathers: 1, flock: 0 } }) -> 3
+  const { beak = 0, feathers = 0, flock = 0 } = game.upgradesOwned;
+  return (beak * 0.5) + (feathers * 2) + (flock * 10);
+}
+
+const UPGRADES = [
+  { id: 'beak', name: 'Beak', baseCost: 10, costStep: 5 },
+  { id: 'feathers', name: 'Feathers', baseCost: 100, costStep: 50 },
+  { id: 'flock', name: 'Flock', baseCost: 500, costStep: 250 },
+];
+
+function upgradeCost(upgradeId, ownedCount) {
+  const upgrade = UPGRADES.find(upgrade => upgrade.id === upgradeId);
+  if (!upgrade) return null;
+  return upgrade.baseCost + upgrade.costStep * ownedCount;
+}
+
+function buyUpgrade(game, upgradeId) {
+  const upgrade = UPGRADES.find(upgrade => upgrade.id === upgradeId);
+  if (!upgrade || game.honks < upgradeCost(upgradeId, game.upgradesOwned[upgradeId] || 0)) {
+    return { ...game };
+  }
+  return {
+    ...game,
+    honks: game.honks - upgradeCost(upgradeId, game.upgradesOwned[upgradeId] || 0),
+    upgradesOwned: {
+      ...game.upgradesOwned,
+      [upgradeId]: (game.upgradesOwned[upgradeId] || 0) + 1,
+    },
+    perClick: upgrade.id === 'beak' ? game.perClick + 1 : game.perClick,
+  };
+}
+
+function maybeGoldenGoose(rand) {
+  // : rand is a number 0..1 (caller injects Math.random).
+  // Returns { golden: true, rewardMultiplier: 7 } if rand < 0.05, else { golden: false, rewardMultiplier: 1 }.
+  return rand < 0.05 ? { golden: true, rewardMultiplier: 7 } : { golden: false, rewardMultiplier: 1 };
+}
+
+function applyBuff(game, multiplier, durationMs, nowMs) {
+  // buff.expiresAt = nowMs + durationMs. No mutation of game.
+  // Example: applyBuff({ honks: 5 }, 7, 10000, 1000) -> { honks: 5, buff: { multiplier: 7, expiresAt: 11000 } }
+  return {
+    ...game,
+    buff: {
+      multiplier,
+      expiresAt: nowMs + durationMs
+    }
+  };
+}
+
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+function fit() { cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener('resize', fit); fit();
+
+let game = createGame();
+let particles = [];
+let goldFlashUntil = 0;
+
+const UPG_NAMES = { beak: 'Sharper Beak +1/click', feathers: 'Silk Feathers +2/s', flock: 'Wild Flock +10/s' };
+const shop = document.getElementById('shop');
+const btns = {};
+for (const u of UPGRADES) {
+  const b = document.createElement('button');
+  b.className = 'shopBtn';
+  b.onclick = () => { game = buyUpgrade(game, u.id); renderShop(); };
+  shop.appendChild(b);
+  btns[u.id] = b;
+}
+function renderShop() {
+  for (const u of UPGRADES) {
+    const cost = upgradeCost(u.id, game.upgradesOwned[u.id] || 0);
+    const b = btns[u.id];
+    b.disabled = game.honks < cost;
+    b.innerHTML = `<b>${u.id}</b> ×${game.upgradesOwned[u.id] || 0} <span class="cost">${cost} honks — ${UPG_NAMES[u.id]}</span>`;
+  }
+}
+
+function spawnParticles(x, y, n, golden) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    particles.push({ x, y, vx: Math.cos(a)*160*(0.4+Math.random()), vy: Math.sin(a)*160*(0.4+Math.random()) - 60, life: .9, golden });
+  }
+}
+
+let goosePos = { x: 0, y: 0, r: 0 };
+function gooseRect() {
+  goosePos.x = cv.width / 2;
+  goosePos.y = cv.height / 2 + 40;
+  goosePos.r = Math.min(cv.width, cv.height) * 0.14;
+}
+
+function drawGoose() {
+  const { x, y, r } = goosePos;
+  const golden = performance.now() < goldFlashUntil;
+  const wob = Math.sin(performance.now() / 300) * r * 0.04;
+  ctx.save();
+  ctx.translate(x, y + wob);
+  ctx.fillStyle = golden ? '#ffd24a' : '#f5f0e6';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 1.3, r, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = golden ? '#e8b830' : '#e3dcc8';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.15, r * 0.15, r * 0.8, r * 0.55, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = golden ? '#ffd24a' : '#f5f0e6';
+  ctx.lineWidth = r * 0.45;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(r * 0.9, -r * 0.1);
+  ctx.quadraticCurveTo(r * 1.5, -r * 0.8, r * 1.35, -r * 1.2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(r * 1.35, -r * 1.35, r * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = golden ? '#ffd24a' : '#f5f0e6';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(r * 1.5, -r * 1.45, r * 0.09, 0, Math.PI * 2);
+  ctx.fillStyle = '#222';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(r * 1.7, -r * 1.32);
+  ctx.lineTo(r * 2.1, -r * 1.22);
+  ctx.lineTo(r * 1.7, -r * 1.1);
+  ctx.closePath();
+  ctx.fillStyle = '#ff9a3c';
+  ctx.fill();
+  ctx.restore();
+}
+
+let lastT = performance.now();
+function frame(now) {
+  const dt = (now - lastT) / 1000;
+  lastT = now;
+  gooseRect();
+
+  const rate = productionPerSecond(game) * (game.buff ? game.buff.multiplier : 1);
+  game = { ...game, honks: game.honks + rate * dt };
+  if (game.buff && now > game.buff.expiresAt) { const { buff, ...rest } = game; game = rest; }
+
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.ellipse(cv.width/2, goosePos.y + goosePos.r*1.4 + i*26, Math.max(20, goosePos.r*2.4 - i*30), 8, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+  drawGoose();
+
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles) {
+    p.life -= dt; p.vy += 300 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.golden ? '#ffd24a' : '#fff';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  document.getElementById('honks').textContent = Math.floor(game.honks) + ' honks';
+  document.getElementById('rate').textContent = rate > 0 ? '+' + rate.toFixed(1) + '/s' : '';
+  document.getElementById('buff').style.visibility = game.buff ? 'visible' : 'hidden';
+  renderShop();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+cv.addEventListener('click', (e) => {
+  const { x, y, r } = goosePos;
+  const d = Math.hypot(e.clientX - x, e.clientY - y);
+  if (d < r * 2.2) {
+    const roll = maybeGoldenGoose(Math.random());
+    const gained = game.perClick * roll.rewardMultiplier;
+    if (roll.golden) {
+      game = applyBuff(game, roll.rewardMultiplier, 10000, performance.now());
+      goldFlashUntil = performance.now() + 4000;
+      document.getElementById('buff').textContent = '✨ GOLDEN GOOSE ×7 — 10s! ✨';
+      spawnParticles(e.clientX, e.clientY, 40, true);
+    }
+    game = { ...game, honks: game.honks + gained };
+    spawnParticles(e.clientX, e.clientY, 8, false);
+  }
+});
+</script>
+</body>
+</html>

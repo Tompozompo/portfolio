@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr. Moon</title>
+<style>
+  body { margin: 0; height: 100vh; overflow: hidden; background: linear-gradient(#0b1026 0%, #1b2450 70%, #2d2a5e 100%); font-family: system-ui, sans-serif; }
+  #sky { position: absolute; inset: 0; pointer-events: none; }
+  .star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle var(--dur) ease-in-out var(--delay) infinite alternate; }
+  @keyframes twinkle { from { opacity: .15; } to { opacity: .95; } }
+  #stage { position: absolute; inset: 0; display: grid; place-items: center; cursor: pointer; }
+  #moonwrap { position: relative; width: min(60vmin, 420px); aspect-ratio: 1; }
+  #moon { position: absolute; inset: 0; border-radius: 50%; background: #f5e9c8;
+    box-shadow: 0 0 60px 18px rgba(245,233,200,.25), inset -18px -14px 52px rgba(190,170,120,.45); }
+  .crater { position: absolute; border-radius: 50%; background: rgba(200,185,140,.5); }
+  svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #speech { position: absolute; top: 6%; left: 62%; background: #fff; color: #222; border-radius: 14px;
+    padding: .5em .8em; font-size: clamp(.9rem, 2.4vmin, 1.2rem); opacity: 0; transition: opacity .18s; white-space: nowrap; }
+  #speech::after { content: ""; position: absolute; bottom: -8px; left: 18%; border: 8px solid transparent; border-top-color: #fff; }
+  #inputbar { position: absolute; bottom: 3.5%; left: 50%; transform: translateX(-50%);
+    display: flex; gap: .4em; opacity: .85; }
+  #inputbar input { border-radius: 999px; border: none; padding: .55em 1em; font-size: 1rem; min-width: 260px; }
+  #inputbar button { border-radius: 999px; border: none; padding: .55em 1em; background: #ffd77a; font-weight: 600; cursor: pointer; }
+  #hud { position: absolute; top: 2.5%; left: 50%; transform: translateX(-50%); display: flex; gap: 1em; min-width: 300px; }
+  .bar { flex: 1; }
+  .bar label { color: #cfd6ff; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+  .bar .track { height: 9px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 3px; }
+  .bar .fill { height: 100%; border-radius: 999px; transition: width .35s; }
+  #hungerFill { background: #ffb36b; } #energyFill { background: #7bd8a0; } #moodFill { background: #e59ad0; }
+  #actions { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); display: flex; gap: .6em; }
+  #actions button { border-radius: 999px; border: none; padding: .6em 1.2em; background: rgba(255,255,255,.12); color: #fff; font-size: 1rem; cursor: pointer; backdrop-filter: blur(4px); }
+  #actions button:hover { background: rgba(255,255,255,.22); }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="stage">
+  <div id="moonwrap">
+    <div id="moon">
+      <div class="crater" style="width:22%;height:22%;top:24%;left:20%"></div>
+      <div class="crater" style="width:12%;height:12%;top:60%;left:64%"></div>
+      <div class="crater" style="width:16%;height:16%;top:70%;left:30%"></div>
+    </div>
+    <svg class="overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <g id="eyes">
+        <ellipse id="eyeL" cx="32" cy="46" rx="6.5" ry="8" fill="#2d2416"/>
+        <ellipse id="eyeR" cx="62" cy="46" rx="6.5" ry="8" fill="#2d2416"/>
+        <circle id="pupilL" cx="32" cy="46" r="2.4" fill="#fff"/>
+        <circle id="pupilR" cx="62" cy="46" r="2.4" fill="#fff"/>
+      </g>
+      <path id="mouth" d="M40 62 q8 7 16 0" fill="none" stroke="#2d2416" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="24" cy="55" rx="5" ry="2.6" fill="rgba(255,150,160,.4)"/>
+      <ellipse cx="70" cy="55" rx="5" ry="2.6" fill="rgba(255,150,160,.4)"/>
+      <g id="outfit-anchor"></g>
+    </svg>
+    <div id="speech">hi!</div>
+  </div>
+</div>
+<div id="hud">
+  <div class="bar"><label>food</label><div class="track"><div class="fill" id="hungerFill"></div></div></div>
+  <div class="bar"><label>energy</label><div class="track"><div class="fill" id="energyFill"></div></div></div>
+  <div class="bar"><label>mood</label><div class="track"><div class="fill" id="moodFill"></div></div></div>
+</div>
+<div id="actions">
+  <button id="feedBtn">🍪 feed</button>
+  <button id="playBtn">🎾 play</button>
+</div>
+<div id="inputbar">
+  <input id="dressInput" placeholder="dress him: “top hat and a bowtie”…" autocomplete="off">
+  <button id="dressBtn">dress</button>
+</div>
+<script type="module">
+function blinkBehavior(nowMs, lastBlinkMs, opts = {}) {
+  const nextBlink = lastBlinkMs + 4000 + ((lastBlinkMs % 7000) / 7000) * 1000 - 500;
+  let t = nowMs - nextBlink;
+
+  if (t < 0) {
+    return { phase: 'open', t: 0 };
+  } else if (t < 75) {
+    return { phase: 'closing', t };
+  } else if (t < 150) {
+    return { phase: 'closed', t };
+  } else if (t < 225) {
+    return { phase: 'opening', t };
+  } else {
+    return { phase: 'open', t: 0 };
+  }
+}
+function gazeFromCursor(cx, cy, faceRect, radius = 3) {
+  const { left, top, width, height } = faceRect;
+  const centerFaceX = left + width / 2;
+  const centerFaceY = top + height / 2;
+
+  let dx = cx - centerFaceX;
+  let dy = cy - centerFaceY;
+
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance > radius) {
+    const angle = Math.atan2(dy, dx);
+    dx = radius * Math.cos(angle);
+    dy = radius * Math.sin(angle);
+  }
+
+  return { dx, dy };
+}
+function createReaction() {
+  let state = 'idle';
+  let elapsedMs = 0;
+
+  function handle(event, dtMs) {
+    if (event === 'click' && state === 'idle') {
+      state = 'surprised';
+      elapsedMs = 0;
+    } else if (state !== 'idle') {
+      elapsedMs += dtMs;
+    }
+
+    if (state === 'surprised' && elapsedMs >= 400) {
+      state = 'giggle';
+      elapsedMs = 0;
+    } else if (state === 'giggle' && elapsedMs >= 900) {
+      state = 'idle';
+      elapsedMs = 0;
+    }
+
+    return { state, elapsedMs };
+  }
+
+  return { handle };
+}
+function applyOutfit(el, def) {
+  const outfitElement = el.ownerDocument.createElementNS(null, 'div');
+  outfitElement.id = 'outfit';
+
+  for (const part of def.parts) {
+    const partElement = el.ownerDocument.createElementNS(null, 'div');
+    partElement.setAttribute('id', part.kind);
+
+    for (const [attr, value] of Object.entries(part.style)) {
+      partElement.setAttribute(attr, value);
+    }
+
+    outfitElement.appendChild(partElement);
+  }
+
+  const existingOutfit = el.querySelector('#outfit');
+  if (existingOutfit) {
+    el.replaceChild(outfitElement, existingOutfit);
+  } else {
+    el.appendChild(outfitElement);
+  }
+}
+
+function dressCommand(text) {
+  const keywords = [
+    ['top hat', 'top_hat'],
+    ['wizard', 'wizard'],
+    ['crown', 'crown'],
+    ['bowtie', 'bowtie'],
+    ['scarf', 'scarf'],
+  ];
+
+  const parts = [];
+  for (const keyword of keywords) {
+    if (text.toLowerCase().includes(keyword[0])) {
+      parts.push({ kind: keyword[1], style: {} });
+    }
+  }
+
+  return { parts };
+}
+function createStats() {
+  return { hunger: 100, energy: 100, mood: 100 };
+}
+
+function tickStats(stats, dtMs) {
+  const decayRateHunger = 0.5 / 1000;
+  const decayRateEnergy = 0.4 / 1000;
+  let decayRateMood = 0.3 / 1000;
+
+  if (stats.hunger < 20) {
+    decayRateMood = decayRateMood * 3;
+  }
+
+  const newStats = {
+    hunger: Math.max(0, Math.min(100, stats.hunger - decayRateHunger * dtMs)),
+    energy: Math.max(0, Math.min(100, stats.energy - decayRateEnergy * dtMs)),
+    mood: Math.max(0, Math.min(100, stats.mood - decayRateMood * dtMs)),
+  };
+
+  return newStats;
+}
+
+function applyAction(stats, action) {
+  let newStats = { ...stats };
+
+  switch (action) {
+    case 'feed':
+      newStats = {
+        ...newStats,
+        hunger: Math.min(100, newStats.hunger + 30),
+        mood: Math.min(100, newStats.mood + 10),
+      };
+      break;
+    case 'play':
+      newStats = {
+        ...newStats,
+        mood: Math.min(100, newStats.mood + 25),
+        energy: Math.max(0, newStats.energy - 15),
+      };
+      break;
+    default:
+      // Unknown action, return unchanged
+      break;
+  }
+
+  return newStats;
+}
+function moodState(stats) {
+  if (stats.mood >= 90) return 'ecstatic';
+  if (stats.mood >= 70) return 'happy';
+  if (stats.mood >= 40) return 'okay';
+  if (stats.mood >= 15) return 'grumpy';
+  return 'sad';
+}
+function saveStats(storage, stats) {
+  storage.setItem('mr-moon-stats', JSON.stringify(stats));
+}
+
+function loadStats(storage, fallback) {
+  try {
+    const statsStr = storage.getItem('mr-moon-stats');
+    if (statsStr === null) {
+      return fallback;
+    }
+    return JSON.parse(statsStr);
+  } catch (error) {
+    return fallback;
+  }
+}
+
+const sky = document.getElementById('sky');
+for (let i = 0; i < 60; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const size = 1 + Math.random() * 2.5;
+  s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*70}%;width:${size}px;height:${size}px;--dur:${(1.5+Math.random()*3).toFixed(2)}s;--delay:${(Math.random()*4).toFixed(2)}s`;
+  sky.appendChild(s);
+}
+
+const pupilL = document.getElementById('pupilL');
+const pupilR = document.getElementById('pupilR');
+const eyeL = document.getElementById('eyeL');
+const eyeR = document.getElementById('eyeR');
+const mouth = document.getElementById('mouth');
+const speech = document.getElementById('speech');
+const stage = document.getElementById('stage');
+
+let mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; });
+
+const reaction = createReaction();
+const QUIPS = { surprised: 'oh!', giggle: 'hehe~' };
+stage.addEventListener('click', () => {
+  const r = reaction.handle('click');
+  speak(QUIPS[r.state]);
+});
+function speak(text) {
+  speech.textContent = text;
+  speech.style.opacity = 1;
+  clearTimeout(speak.t);
+  speak.t = setTimeout(() => { speech.style.opacity = 0; }, 1100);
+}
+
+const storage = { setItem: (k,v) => localStorage.setItem(k,v), getItem: (k) => localStorage.getItem(k) };
+let stats = loadStats(storage, createStats());
+const MOOD_LINES = { ecstatic: 'best day ever!', happy: 'feeling good', okay: 'sup', grumpy: 'hmph.', sad: 'so hungry...' };
+function renderBars() {
+  hungerFill.style.width = stats.hunger + '%';
+  energyFill.style.width = stats.energy + '%';
+  moodFill.style.width = stats.mood + '%';
+}
+renderBars();
+
+document.getElementById('feedBtn').onclick = () => {
+  stats = applyAction(stats, 'feed');
+  renderBars(); saveStats(storage, stats);
+  speak(MOOD_LINES[moodState(stats)]);
+};
+document.getElementById('playBtn').onclick = () => {
+  stats = applyAction(stats, 'play');
+  renderBars(); saveStats(storage, stats);
+  speak(MOOD_LINES[moodState(stats)]);
+};
+
+let lastBlink = 0;
+let lastT = performance.now();
+const MOUTH_IDLE = 'M40 62 q8 7 16 0';
+const MOUTH_GIGGLE = 'M40 60 q8 12 16 0';
+const MOUTH_SURPRISE = 'M44 60 q4 2 8 0';
+
+function frame(now) {
+  const dt = now - lastT; lastT = now;
+  stats = tickStats(stats, dt);
+  renderBars();
+  if ((now | 0) % 5000 < dt) saveStats(storage, stats);
+
+  const r = reaction.handle('tick', dt);
+
+  const b = blinkBehavior(now, lastBlink);
+  if (b.phase === 'open' && blinkBehavior(now - dt, lastBlink).phase !== 'open' && b.t >= 225) lastBlink = now - 225 + 4000 + (((now % 7000) / 7000) * 1000) - 500;
+  const ry = b.phase === 'closed' ? 0.4 : b.phase === 'closing' ? Math.max(0.4, 8 - (b.t / 75) * 7.6) : b.phase === 'opening' ? 0.4 + (b.t / 75) * 7.6 : 8;
+  eyeL.setAttribute('ry', Math.max(0.4, Math.min(8, ry)));
+  eyeR.setAttribute('ry', eyeL.getAttribute('ry'));
+
+  const rect = document.getElementById('moonwrap').getBoundingClientRect();
+  const g = gazeFromCursor(mouse.x, mouse.y, rect, 3);
+  for (const p of [pupilL, pupilR]) p.setAttribute('transform', `translate(${g.dx} ${g.dy})`);
+
+  if (r.state === 'surprised') mouth.setAttribute('d', MOUTH_SURPRISE);
+  else if (r.state === 'giggle') mouth.setAttribute('d', MOUTH_GIGGLE);
+  else mouth.setAttribute('d', MOUTH_IDLE);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const GARMENTS = {
+  top_hat: '<rect x="36" y="-2" width="24" height="16" rx="2" fill="#1d1d2b"/><rect x="28" y="12" width="40" height="5" rx="2.5" fill="#2d2d44"/><rect x="41" y="6" width="14" height="3.5" fill="#8b2a5e"/>',
+  wizard: '<path d="M33 12 L48 -16 L63 12 Z" fill="#3b2a6e"/><path d="M26 12 h44 v4 h-44 Z" fill="#2d1f52"/><circle cx="48" cy="-2" r="1.8" fill="#ffd77a"/>',
+  crown: '<path d="M32 10 L36 -2 L42 6 L48 -6 L54 6 L60 -2 L64 10 Z" fill="#ffd24a" stroke="#b8860b" stroke-width="1.2"/><circle cx="48" cy="3" r="2" fill="#e0455e"/>',
+  bowtie: '<path d="M40 80 L48 84 L40 88 Z M56 80 L48 84 L56 88 Z" fill="#e0455e"/><rect x="47" y="82.5" width="2" height="3" fill="#b03450"/>',
+  scarf: '<path d="M28 70 q20 8 44 0 l0 5 q-24 8 -44 0 Z" fill="#c9455e"/><path d="M62 71 l8 12 l-5 3 l-7 -12 Z" fill="#b03450"/>',
+};
+document.getElementById('dressBtn').onclick = () => {
+  const text = document.getElementById('dressInput').value;
+  const def = dressCommand(text);
+  const anchor = document.getElementById('outfit-anchor');
+  const doc = anchor.ownerDocument;
+  const g = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.id = 'outfit';
+  for (const part of def.parts) {
+    const shapes = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+    shapes.id = part.kind;
+    shapes.innerHTML = GARMENTS[part.kind] ?? '';
+    g.appendChild(shapes);
+  }
+  const existing = anchor.querySelector('#outfit');
+  if (existing) existing.remove();
+  anchor.appendChild(g);
+  speak(def.parts.length ? 'looking sharp!' : 'hm?');
+};
+document.getElementById('dressInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('dressBtn').click();
+});
+</script>
+</body>
+</html>

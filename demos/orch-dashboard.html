@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌙 Moon Orch — PM &amp; Star Workers</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(180deg, #0b1026 0%, #131b3a 45%, #1d2647 75%, #2a2f5c 100%);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #e8e6ff;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .sky { position: fixed; inset: 0; pointer-events: none; }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle var(--dur) ease-in-out infinite alternate;
+    animation-delay: var(--delay);
+    opacity: .8;
+  }
+  @keyframes twinkle { from { opacity: .25; transform: scale(.8);} to { opacity: 1; transform: scale(1.2);} }
+
+  .scene {
+    position: relative;
+    width: min(92vw, 760px);
+    padding: 2.2rem 1.5rem 3rem;
+    text-align: center;
+    z-index: 2;
+  }
+  h1 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 600; letter-spacing: .02em; }
+  h1 .spark { color: #ffd86b; }
+  .sub { color: #9aa3d0; font-size: .95rem; margin-top: .4rem; margin-bottom: 2rem; }
+
+  .loader {
+    margin: 0 auto 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+    justify-content: center;
+    align-items: center;
+    font-size: .85rem;
+    color: #9aa3d0;
+  }
+  .loader button {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    color: #e8e6ff;
+    padding: .5rem 1.1rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: .85rem;
+    transition: all .2s;
+  }
+  .loader button:hover { background: rgba(255,255,255,.16); }
+  .loader .hint { width: 100%; font-size: .75rem; color: #767fa8; }
+  .loader .hint b { color: #ffd86b; }
+  body.dragging::after {
+    content: "drop PLAN.md (or the project folder)";
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(11,16,38,.85);
+    font-size: 1.2rem; color: #ffd86b;
+    z-index: 99; pointer-events: none;
+  }
+
+  .moonwrap {
+    position: relative;
+    width: 220px; height: 220px;
+    margin: 0 auto 2.6rem;
+    cursor: pointer;
+    transition: transform .3s ease;
+  }
+  .moonwrap:hover { transform: scale(1.05) rotate(2deg); }
+  .moon {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #fffef0 0%, #f4ecc8 45%, #d9cf9f 100%);
+    box-shadow: 0 0 60px rgba(244, 236, 200, .35), 0 0 140px rgba(244, 236, 200, .12);
+    position: relative;
+    overflow: hidden;
+  }
+  .crater {
+    position: absolute; border-radius: 50%;
+    background: rgba(190, 178, 140, .45);
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  .workers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.4rem;
+    justify-content: center;
+    margin-top: 1.2rem;
+  }
+  .worker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .45rem;
+    user-select: none;
+    width: 118px;
+    padding: .8rem .4rem;
+    border-radius: 16px;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.08);
+    transition: all .25s ease;
+  }
+  .worker.demo-live { cursor: pointer; }
+  .worker.demo-live:hover { background: rgba(255,255,255,.1); transform: translateY(-3px); }
+  .worker .glyph { font-size: 1.9rem; line-height: 1; position: relative; }
+  .worker .glyph::before {
+    content: '';
+    position: absolute; inset: -10px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.28), transparent 70%);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .worker.lit .glyph::before { opacity: 1; }
+  .worker .name { font-size: .72rem; color: #9aa3d0; letter-spacing: .08em; word-break: break-all; }
+  .worker .state { font-size: .7rem; font-weight: 600; }
+  .worker .state.todo { color: #8a8fb8; }
+  .worker .state.locked { color: #ff9f8b; }
+  .worker .state.done { color: #8be9b8; }
+  @keyframes pulse { 50% { opacity: .45 } }
+
+  .ground {
+    margin-top: 3rem;
+    font-size: .8rem;
+    color: #767fa8;
+  }
+  .ground b { color: #ffd86b; font-weight: 600; }
+  .ground .dim { display:block; margin-top:.35rem; font-size:.72rem; color:#5c6488; }
+
+  .shooting {
+    position: fixed;
+    top: 12%; left: -80px;
+    width: 2px; height: 2px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 6px 1px #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .shooting.go { animation: shoot 1.4s ease-out forwards; }
+  @keyframes shoot {
+    0% { opacity: 0; transform: translate(0,0) rotate(35deg); }
+    10% { opacity: 1; }
+    100% { opacity: 0; transform: translate(80vw, 40vh) rotate(35deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="sky" id="sky"></div>
+<div class="shooting" id="shoot"></div>
+
+<main class="scene">
+  <h1><span class="spark">✦</span> Moon Orch <span class="spark">✦</span></h1>
+  <p class="sub">one sleepy moon PM keeping watch · worker stars light the sky</p>
+
+  <div class="loader" id="loader">
+    <button id="pickPlan">📂 load PLAN.md</button>
+    <button id="watchDir">👁 watch project folder</button>
+    <span class="hint" id="loaderHint">no project loaded — showing demo stars. Drop <b>PLAN.md</b> or the whole project folder anywhere.</span>
+  </div>
+
+  <div class="moonwrap" id="moonwrap" title="tonight's real moon">
+    <div class="moon" id="moon">
+      <div class="crater" style="width:26%;height:26%;top:20%;left:24%"></div>
+      <div class="crater" style="width:14%;height:14%;top:58%;left:16%"></div>
+      <div class="crater" style="width:18%;height:18%;top:64%;left:58%"></div>
+      <div class="crater" style="width:9%;height:9%;top:36%;left:60%"></div>
+    </div>
+
+    <svg class="overlay" id="shade" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+
+    <svg class="overlay" viewBox="0 0 100 100">
+      <g>
+        <path class="face-eye" d="M32 44 q6 -7 12 0" fill="none" stroke="#3a3225" stroke-width="2.6" stroke-linecap="round"/>
+        <path class="face-eye" d="M56 44 q6 -7 12 0" fill="none" stroke="#3a3225" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="29" cy="52" rx="5" ry="2.8" fill="rgba(255,150,160,.45)"/>
+        <ellipse cx="71" cy="52" rx="5" ry="2.8" fill="rgba(255,150,160,.45)"/>
+        <path class="face-mouth" d="M42 55 q8 7 16 0" fill="none" stroke="#3a3225" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+    </svg>
+
+    <svg class="overlay" viewBox="0 0 100 100" style="overflow:visible">
+      <text x="88" y="8" font-size="8" fill="#cfd6ff" opacity="0.9" style="font-weight:600">
+        z
+        <animate attributeName="y" values="8;-4" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values=".9;0" dur="3s" repeatCount="indefinite"/>
+      </text>
+    </svg>
+  </div>
+
+  <div class="workers" id="workers"></div>
+
+  <p class="ground" id="ground"></p>
+  <p class="ground"><b id="phase"></b></p>
+</main>
+
+<input type="file" id="fileInput" accept=".md,.txt,.lock,.json" multiple hidden>
+<input type="file" id="dirInput" webkitdirectory hidden>
+
+<script>
+// ---------- state ----------
+let project = null;   // { tasks: [{id, done}], locked: Set<string>, status, source }
+const DEMO = {
+  status: "TODO",
+  locked: new Set(),
+  tasks: [
+    { id: "ADD_FN", desc: "implement add()" },
+    { id: "SUB_FN", desc: "implement sub()" },
+    { id: "REPAIR", desc: "final gate keeper" },
+    { id: "RECON",  desc: "crash rescuer" },
+    { id: "EVALS",  desc: "brain scorer" },
+  ].map((t) => ({ ...t, done: false })),
+};
+
+// ---------- moon phase ----------
+const SYNODIC = 29.53058867;
+const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
+const ageDays = ((Date.now() - KNOWN_NEW_MOON) / 86400000) % SYNODIC;
+const illum = (1 - Math.cos(2 * Math.PI * ageDays / SYNODIC)) / 2;
+const PHASES = [
+  [1.85, "New Moon"], [5.54, "Waxing Crescent"], [9.23, "First Quarter"],
+  [12.92, "Waxing Gibbous"], [16.61, "Full Moon"], [20.3, "Waning Gibbous"],
+  [23.99, "Last Quarter"], [27.68, "Waning Crescent"], [99, "New Moon"]
+];
+document.getElementById("phase").textContent =
+  `${PHASES.find(([lim]) => ageDays < lim)[1]} · ${(illum * 100).toFixed(0)}% lit`;
+
+(function paintMoon() {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const shade = document.getElementById("shade");
+  const defs = document.createElementNS(svgNS, "defs");
+  const mask = document.createElementNS(svgNS, "mask");
+  mask.id = "mmask";
+  const mcircle = document.createElementNS(svgNS, "circle");
+  mcircle.setAttribute("cx", 50); mcircle.setAttribute("cy", 50); mcircle.setAttribute("r", 50);
+  mcircle.setAttribute("fill", "white");
+  mask.appendChild(mcircle);
+  defs.appendChild(mask);
+  const shift = Math.cos(2 * Math.PI * ageDays / SYNODIC) * 100;
+  const shadow = document.createElementNS(svgNS, "circle");
+  shadow.setAttribute("cx", 50 + shift); shadow.setAttribute("cy", 50); shadow.setAttribute("r", 50);
+  shadow.setAttribute("fill", "#131b3a");
+  shadow.setAttribute("opacity", Math.abs(Math.sin(2 * Math.PI * ageDays / SYNODIC)) > 0.001 ? 0.92 : (ageDays < 15 ? 0.92 : 0));
+  const ellipseShadow = document.createElementNS(svgNS, "ellipse");
+  ellipseShadow.setAttribute("cx", 50 + Math.sign(shift || 1) * 2); ellipseShadow.setAttribute("cy", 50);
+  ellipseShadow.setAttribute("rx", Math.abs(shift) / 2); ellipseShadow.setAttribute("ry", 50);
+  ellipseShadow.setAttribute("fill", "#131b3a");
+  ellipseShadow.setAttribute("mask", "url(#mmask)");
+  ellipseShadow.setAttribute("opacity", 0.92);
+  if (Math.abs(shift) < 0.5) {
+    shadow.setAttribute("opacity", 0);
+    ellipseShadow.setAttribute("rx", 0);
+    if (illum < 0.5) shadow.setAttribute("opacity", 0.92), shadow.setAttribute("cx", 50);
+  }
+  shade.append(defs, shadow, ellipseShadow);
+})();
+
+(function blinkLoop() {
+  const eyes = document.querySelectorAll(".face-eye");
+  setInterval(() => {
+    eyes.forEach((e) => {
+      const d = e.getAttribute("d");
+      e.setAttribute("d", "M32 44 L44 44");
+      setTimeout(() => e.setAttribute("d", d), 140);
+    });
+  }, 4200);
+})();
+
+// ---------- background stars ----------
+const sky = document.getElementById("sky");
+for (let i = 0; i < 120; i++) {
+  const s = document.createElement("div");
+  s.className = "star";
+  const size = Math.random() < .85 ? 2 : 3;
+  s.style.cssText = `
+    left:${Math.random()*100}%;top:${Math.random()*70}%;
+    width:${size}px;height:${size}px;
+    --dur:${(1.5 + Math.random()*3).toFixed(2)}s;
+    --delay:${(Math.random()*4).toFixed(2)}s;`;
+  sky.appendChild(s);
+}
+
+// ---------- plan parsing (mirrors PlanFile.js) ----------
+function parsePlan(text) {
+  const status = text.match(/^STATUS:\s*(\S+)/m)?.[1] ?? "TODO";
+  const tasks = [...text.matchAll(/^\s*-\s\[([ x])\]\s*([A-Za-z0-9_-]+):\s*(.*)$/gm)]
+    .map((m) => ({ id: m[2], done: m[1] === "x", desc: m[3].replace(/\s*\(run:.*\)\s*$/, "") }));
+  return { status, tasks };
+}
+
+function ingest(files) {
+  let planFile = null;
+  const locks = new Set();
+  const source = [];
+  for (const f of files) {
+    const path = f.webkitRelativePath || f.name;
+    source.push(path.split("/").slice(-2).join("/"));
+    if (/PLAN\.md$/i.test(path)) planFile = f;
+    else if (/([^\/]+)\.lock$/i.test(path)) locks.add(path.match(/([^\/]+)\.lock$/)[1]);
+  }
+  if (!planFile) return false;
+  planFile.text().then((t) => {
+    const p = parsePlan(t);
+    project = { ...p, locked: locks, source: source.slice(0, 3).join(", ") };
+    document.getElementById("loaderHint").innerHTML =
+      `loaded <b>${project.tasks.length} tasks</b> · STATUS: <b>${project.status}</b>`;
+    render();
+  });
+  return true;
+}
+
+// ---------- File System Access live watch ----------
+let watcher = null;
+document.getElementById("watchDir").onclick = async () => {
+  if (!window.showDirectoryPicker) {
+    document.getElementById("loaderHint").innerHTML =
+      "live watching needs Chromium and a real file — use <b>load PLAN.md</b> or drag-drop instead";
+    return;
+  }
+  try {
+    watcher = await window.showDirectoryPicker();
+    await refresh();
+    document.getElementById("loaderHint").innerHTML = "watching <b>" + watcher.name + "</b> live";
+  } catch (e) { /* cancelled */ }
+};
+
+async function refresh() {
+  if (!watcher) return;
+  const files = [];
+  async function walk(dir) {
+    for await (const [name, handle] of dir.entries()) {
+      if (handle.kind === "file") {
+        if (/PLAN\.md$/i.test(name) || /\.lock$/i.test(name)) {
+          files.push(await handle.getFile());
+        }
+      } else if (handle.kind === "directory" && name === "locks") {
+        await walk(handle);
+      }
+    }
+  }
+  await walk(watcher);
+  if (files.length) ingest(files);
+  else document.getElementById("loaderHint").innerHTML = "no PLAN.md in that folder";
+}
+
+// ---------- loaders ----------
+document.getElementById("pickPlan").onclick = () => document.getElementById("fileInput").click();
+document.getElementById("fileInput").onchange = (e) => { if (!ingest([...e.target.files])) hintNoPlan(); };
+document.getElementById("dirInput").onchange = (e) => { if (!ingest([...e.target.files])) hintNoPlan(); };
+
+function hintNoPlan() {
+  document.getElementById("loaderHint").innerHTML =
+    "no PLAN.md found in that selection — drag the project folder or pick PLAN.md";
+}
+
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  document.body.classList.remove("dragging");
+  const items = [...e.dataTransfer.items];
+  const entryFiles = [];
+  let pending = 0, done = 0;
+  const finish = () => { if (pending === done && !ingest(entryFiles)) hintNoPlan(); };
+  for (const it of items) {
+    if (it.kind !== "file") continue;
+    const entry = it.webkitGetAsEntry?.();
+    if (entry?.isDirectory) {
+      pending++;
+      entry.createReader().readEntries((entries) => {
+        for (const en of entries) {
+          if (en.isFile && (/PLAN\.md$/i.test(en.name) || /\.lock$/i.test(en.name))) {
+            pending++;
+            en.file((f) => { entryFiles.push(f); done++; finish(); });
+          }
+        }
+        done++; finish();
+      });
+    } else {
+      const f = it.getAsFile();
+      if (f) entryFiles.push(f);
+    }
+  }
+  finish();
+});
+
+// ---------- render ----------
+const GLYPHS = ["⭐", "✨", "💫", "🌠", "🌜", "🪐", "☄️", "🌏"];
+
+function starState(t, proj) {
+  if (t.done) return "done";
+  if (proj?.locked?.has(t.id)) return "locked";
+  return "todo";
+}
+
+let lastDone = -1;
+
+function render() {
+  const proj = project ?? DEMO;
+  const box = document.getElementById("workers");
+  box.innerHTML = "";
+  proj.tasks.forEach((t, i) => {
+    const d = document.createElement("div");
+    const st = starState(t, proj);
+    d.className = "worker" + (st === "done" ? " lit" : "") + (proj === DEMO ? " demo-live" : "");
+    d.innerHTML = `
+      <div class="glyph">${st === "done" ? "🌟" : GLYPHS[i % GLYPHS.length]}</div>
+      <div class="name">${t.id}</div>
+      <div class="state ${st}">${st === "todo" ? "waiting" : st === "locked" ? "🔒 claimed" : "filled ✓"}</div>`;
+    d.title = t.desc ?? "";
+    if (proj === DEMO) d.onclick = () => { t.done = !t.done; render(); };
+    box.appendChild(d);
+  });
+
+  const doneCount = proj.tasks.filter((t) => t.done).length;
+  const el = document.getElementById("ground");
+  const allDone = doneCount === proj.tasks.length && proj.tasks.length > 0;
+  el.innerHTML = allDone
+    ? `<b>${proj === DEMO ? "demo: " : ""}STATUS: ${proj.status}</b> 🌙 all worker stars are lit`
+    : `cycle in progress · <b>${doneCount}/${proj.tasks.length}</b> tasks filled${proj.locked?.size ? ` · ${proj.locked.size} lock${proj.locked.size > 1 ? "s" : ""} held` : ""}
+       <span class="dim">${proj === DEMO ? "demo data — click stars to play" : "live from: " + (proj.source ?? "watched folder")}</span>`;
+
+  if (doneCount > lastDone && lastDone >= 0) maybeShootingStar();
+  lastDone = doneCount;
+}
+
+function maybeShootingStar() {
+  if (Math.random() < .5) return;
+  const sh = document.getElementById("shoot");
+  sh.classList.remove("go"); void sh.offsetWidth; sh.classList.add("go");
+}
+
+// live watch poll (only when a folder handle exists)
+setInterval(() => { if (watcher) refresh(); }, 2000);
+
+render();
+</script>
+</body>
+</html>

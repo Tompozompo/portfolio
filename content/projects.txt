@@ -1,4 +1,4 @@
 <h2>Projects</h2>
-<p><b>AI Agent Orchestration</b>: stateless PM loop driving LLM workers over a file-based contract, running entirely on local hardware (Ollama), a personal vibe-coding setup powering the projects on tompamon.com.</p>
+<p><b>AI Agent Orchestration</b>: stateless PM loop driving LLM workers over a file-based contract, running entirely on local hardware (Ollama, second machine over SSH), a personal vibe-coding setup powering the projects on tompamon.com.</p>
 <p><b>RSVP Reader</b>: rapid serial visual presentation tool streaming LLM responses word by word, synced with audio narration.</p>
 

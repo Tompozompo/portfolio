@@ -63,7 +63,7 @@ li .k{color:var(--muted);font-style:italic}
 <div class="meta">Analytics Infrastructure (team of 6–10). Promoted to <b>senior-equivalent IC3</b> in 2023.</div>
 <ul>
 <li><i class="k">Experimentation:</i> built and maintained the A/B testing SDKs (Python, Java, Kotlin) for test assignment and logging, 100% adopted company-wide; led the Kotlin allocation backend that replaced the legacy Rust service.</li>
-<li><i class="k">Distributed systems:</i> on the team maintaining context libraries carrying experiment and session state across ~100 services; moved assignment into the routing service at the head of the chain, so all services downstream saw the same state.</li>
+<li><i class="k">Distributed systems:</i> maintaining context libraries carrying experiment and session state across ~100 services; moved assignment into the routing service at the head of the chain, so all services downstream saw the same state.</li>
 <li><i class="k">AI tooling:</i> exposed internal systems and SDKs as MCP tools for LLM agents; added RAG knowledge bases and LLM skills for the event platform; dozens of teams use them in production (80+ events, 20+ plans, millions of users).</li>
 <li><i class="k">Event analytics:</i> created a prompt-first tracking system for funnels and user paths (where users start and end in the app), with an LLM code auditor linking overlapping events, plus self-serve Streamlit apps for analysts.</li>
 <li><i class="k">Optimization:</i> optimized parameter lookup (all experiment traffic, tens of thousands of QPS); cut worst-case refresh latency from seconds to 200ms via backgrounded reloads; added geo allocation and per-user allowlists.</li>

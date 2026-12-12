@@ -3,7 +3,7 @@
 <div class="meta">Early-stage fintech startup; gamified equity-market simulation.</div>
 <ul>
 <li><i class="k">Solo build:</i> designed and built the platform's entire REST API in C# as sole backend engineer alongside the CTO, defining the data model and every backend contract end to end for a gamified equity-trading product.</li>
-<li><i class="k">Full ownership:</i> shipped releases solo from commit to production, covering deployment, monitoring, incident response, and iterative feature delivery driven by live user activity.</li>
+<li><i class="k">Full ownership:</i> shipped releases solo, from commit through deploy, monitoring, and incident response, iterating on what live users actually did.</li>
 </ul>
 </div>
 

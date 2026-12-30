@@ -8,27 +8,27 @@
 @page{size:letter;margin:0.55in}
 :root{--ink:#1f2b1e;--muted:#5a6158;--rule:#ccd8c8;--acc:#1f7a3d;--hot:#c0392b}
 *{box-sizing:border-box;margin:0}
-body{background:#fff;color:var(--ink);font-family:Tahoma,Geneva,sans-serif;font-size:9.8pt;line-height:1.40;max-width:8.5in;margin:0 auto;padding:0.55in}
+body{background:#fff;color:var(--ink);font-family:Tahoma,Geneva,sans-serif;font-size:9.8pt;line-height:1.49;max-width:8.5in;margin:0 auto;padding:0.55in}
 header{text-align:center;margin-bottom:4pt}
 h1{font-size:19pt;letter-spacing:-0.02em;line-height:1.1}
 .contact{color:var(--muted);font-size:8.6pt;margin-top:2pt}
 .contact a{color:var(--muted);text-decoration:none}
 p.sum{text-align:center;color:var(--ink);margin-top:4pt}
-h2{font-size:8.6pt;text-transform:uppercase;letter-spacing:0.09em;color:var(--acc);border-bottom:1px solid var(--rule);padding-bottom:1.5pt;margin:7pt 0 3pt}
+h2{font-size:var(--hdsz,11.8pt);text-transform:uppercase;letter-spacing:0.09em;color:var(--acc);border-bottom:1px solid var(--rule);padding-bottom:1.5pt;margin:7pt 0 3pt}
 ul{padding-left:11pt;margin:1pt 0}
 li{margin-bottom:1.8pt}
 li::marker{color:var(--hot)}
 li .k{color:var(--muted);font-style:italic}
 .job{margin-top:6pt}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8pt}
-.row b{font-size:10.4pt}
+.row b{font-size:var(--jtsz,10.8pt)}
 .loc{color:var(--muted);font-size:8.6pt;white-space:nowrap}
 .meta{color:var(--muted);font-size:8.6pt;margin-bottom:2pt}
 .meta b{color:var(--ink)}
-.subhead{font-size:8.6pt;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin:6pt 0 4pt}
+.subhead{font-size:calc(var(--jtsz,10.8pt) - 0.8pt);text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin:6pt 0 4pt}
 .coop p{margin:0}
 .coop:last-of-type{margin-bottom:-1pt}
-.coop .row b{font-size:9.8pt}
+.coop .row b{font-size:calc(var(--jtsz,10.8pt) - 0.6pt)}
 .skills p{margin-bottom:1.5pt}
 .print-btn{position:fixed;top:1rem;right:1rem;background:var(--acc);color:#fff;border:none;border-radius:6px;padding:.5rem .9rem;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .print-btn:hover{background:var(--hot)}
@@ -49,7 +49,7 @@ li .k{color:var(--muted);font-style:italic}
 </style>
 </head>
 <body>
-<button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+<a class="print-btn" href="resume.pdf" download>Download PDF</a>
 <header>
 <h1>Thomas Amon</h1>
 <div class="contact">Santa Barbara, CA | <a href="mailto:me@tompamon.com">me@tompamon.com</a> | <a href="https://github.com/tompozompo">github.com/tompozompo</a> | <a href="https://www.linkedin.com/in/thomasamon/">linkedin.com/in/thomasamon</a></div>
@@ -62,14 +62,13 @@ li .k{color:var(--muted);font-style:italic}
 <div class="row"><b>Software Engineer (IC3) · Yelp</b><span class="loc">Remote · 2020 – 2026</span></div>
 <div class="meta">Analytics Infrastructure (team of 6–10). Promoted to <b>senior-equivalent IC3</b> in 2023.</div>
 <ul>
-<li><i class="k">Experimentation platform:</i> built and maintained the A/B testing SDKs (Python, Java, Kotlin) for test assignment and logging, 100% adopted company-wide; led the Kotlin allocation backend that replaced the legacy Rust service.</li>
-<li><i class="k">Distributed systems:</i> maintained context libraries carrying experiment and session state across ~100 services; moved assignment into the routing service at the head of the chain, so all services downstream saw the same state.</li>
-<li><i class="k">AI tooling:</i> exposed internal systems and SDKs as MCP tools for LLM agents; added RAG knowledge bases and LLM skills for the event platform; dozens of teams use them in production (80+ events, 20+ plans, millions of users).</li>
-<li><i class="k">Tracking automation:</i> created a prompt-first tracking system for funnels and user paths, with an LLM code auditor flagging duplicate events before they shipped; built the scheduled and review-triggered LLM skills for tracking plans.</li>
-<li><i class="k">Performance:</i> optimized parameter lookup (all experiment traffic, tens of thousands of QPS); cut worst-case refresh latency from seconds to 200ms via backgrounded reloads; added geo allocation and per-user allowlists.</li>
-<li><i class="k">Security:</i> closed unauthenticated internal endpoints flagged by an audit; ensured PII data was retained and isolated per policy; scoped agent tooling to least-privilege per-tool access, with on-behalf-of identity.</li>
-<li><i class="k">On-call & maintenance:</i> six years of on-call (~monthly rotation) across two production platforms, supporting every team on them; kept packages current, maintained full changelogs, followed internal migrations onto our stack.</li>
+<li><i class="k">Experimentation platform:</i> built out the Python and Java A/B SDKs and led the Kotlin migration off the legacy Rust allocator, 100% adopted company-wide; designed allowlist/geo features with custom schemas, caching, and workflow.</li>
+<li><i class="k">Distributed systems:</i> maintained the context library carrying service and session state across ~100 services company-wide; moved it into the routing service at the chain head, so every service shared state for logging and diagnostics.</li>
+<li><i class="k">AI tooling:</i> built the MCP tools exposing internal systems and SDKs to LLM agents, with RAG knowledge bases and LLM skills for the event platform; dozens of teams ran them in production (80+ events, 20+ plans, millions of users).</li>
+<li><i class="k">Data quality:</i> created the prompt-first tracking system for funnels and user paths, backed by an LLM code auditor flagging duplicate events before they shipped; extended it with scheduled and review-triggered skills for tracking plans.</li>
 <li><i class="k">Leadership:</i> wrote and led the tech specs and design docs behind much of the above projects; drove packaging migrations across many teams; mentored a fellow engineer; presented projects company-wide multiple times.</li>
+<li><i class="k">Security:</i> secured agent tooling with least-privilege per-tool access and on-behalf-of identity; closed unauthenticated internal endpoints flagged by an audit; ensured PII data was retained and isolated per privacy policy.</li>
+<li><i class="k">Ops &amp; reliability:</i> six years of on-call supporting every team across two production platforms (~monthly rotation); kept packages current, maintained full changelogs, followed internal migrations onto our stack.</li>
 </ul>
 </div>
 
@@ -77,8 +76,7 @@ li .k{color:var(--muted);font-style:italic}
 <div class="row"><b>Software Engineer · Meritas Technology</b><span class="loc">Remote · 2019 – 2020</span></div>
 <div class="meta">Early-stage fintech startup; gamified equity-market simulation.</div>
 <ul>
-<li><i class="k">Solo build:</i> designed and built the platform's entire REST API in C# as sole backend engineer alongside the CTO, defining the data model and every backend contract end to end for a gamified equity-trading product.</li>
-<li><i class="k">Full ownership:</i> shipped releases solo, from commit through deploy, monitoring, and incident response, iterating on what live users actually did.</li>
+<li><i class="k">Sole backend engineer:</i> designed and built the REST API in C# for a gamified equity-trading product alongside the CTO, untangling a rough early foundation and turning feature requests into backend code (schema, endpoints, deploys).</li>
 </ul>
 </div>
 
@@ -87,15 +85,15 @@ li .k{color:var(--muted);font-style:italic}
 </div>
 
 <h2>Projects</h2>
-<p><b>AI Agent Orchestration</b>: stateless PM loop driving LLM workers over a file-based contract, running entirely on local hardware (Ollama, second machine over SSH), a personal vibe-coding setup powering the projects on tompamon.com.</p>
+<p><b>AI Agent Orchestration</b>: built a stateless PM loop driving LLM workers over a file-based contract; tasks count as done only when their tests pass, reverting and retrying failures; runs local Ollama, powering the projects on tompamon.com.</p>
 <p><b>RSVP Reader</b>: rapid serial visual presentation tool streaming LLM responses word by word, synced with audio narration.</p>
 
 <h2>Technical Skills</h2>
 <div class="skills">
-<p><b>Languages:</b> Python, Kotlin, Java, Rust, Go, C#, C/C++, SQL, Bash</p>
-<p><b>Infrastructure:</b> Kubernetes, Terraform, Jenkins (CI/CD), Linux, Git, Docker, AWS, Prometheus, Grafana</p>
-<p><b>Data &amp; Tools:</b> Kafka, PostgreSQL, Redshift, Athena, Splunk, Streamlit, MongoDB</p>
-<p><b>AI/ML:</b> MCP servers, RAG knowledge bases, LLM evals, LangChain, PyTorch, TensorFlow, scikit-learn, pandas</p>
+<p><b>Languages:</b> Python, Kotlin, Java, C#, C/C++, Go, SQL, Rust, Bash, TypeScript/JavaScript</p>
+<p><b>Infrastructure:</b> Kubernetes, Terraform, Jenkins (CI/CD), Linux, Docker, AWS, Prometheus, Grafana</p>
+<p><b>Data &amp; Tools:</b> Kafka, PostgreSQL, Redshift, Athena, Splunk, Streamlit, MongoDB, SQLite, Git</p>
+<p><b>AI/ML:</b> MCP servers, RAG knowledge bases, LLM evals, LiteLLM, LangChain, PyTorch, TensorFlow, scikit-learn, pandas</p>
 <p><b>Focus:</b> Agent infrastructure, event-driven microservices, A/B testing, event analytics, distributed systems, security</p>
 </div>
 
@@ -113,8 +111,10 @@ li .k{color:var(--muted);font-style:italic}
 <option value="'Helvetica Neue',Arial,sans-serif">Helvetica</option>
 <option value="Georgia,'Times New Roman',serif">Georgia</option>
 </select></label>
-<label>Size <input type="range" id="sizeSlider" min="9" max="12" step="0.1" value="9.8"></label>
-<label>Leading <input type="range" id="lhSlider" min="1.15" max="1.6" step="0.01" value="1.40"></label>
+<label>Base text <input type="range" id="sizeSlider" min="9" max="12" step="0.1" value="9.8"></label>
+<label>Leading <input type="range" id="lhSlider" min="1.15" max="1.6" step="0.01" value="1.49"></label>
+<label>Heading size <input type="range" id="hdSlider" min="8" max="14" step="0.1" value="11.8"></label>
+<label>Job title <input type="range" id="jtSlider" min="9" max="13" step="0.1" value="10.8"></label>
 <label><input type="checkbox" id="guidesToggle" checked> Page-break guides</label>
 <div class="dev-stats" id="devStats"></div>
 <textarea class="dev-snippet" id="devSnippet" rows="2" readonly></textarea>
@@ -135,12 +135,14 @@ li .k{color:var(--muted);font-style:italic}
     }
     upd();
   });
-  var fs=document.getElementById('fontSel'),sz=document.getElementById('sizeSlider'),lh=document.getElementById('lhSlider');
+  var fs=document.getElementById('fontSel'),sz=document.getElementById('sizeSlider'),lh=document.getElementById('lhSlider'),hd=document.getElementById('hdSlider'),jt=document.getElementById('jtSlider');
   var PRINT_IN=9.9, PAD_IN=0.55, PX=96;
   function apply(){
     document.body.style.fontFamily=fs.value;
     document.body.style.fontSize=sz.value+'pt';
     document.body.style.lineHeight=lh.value;
+    document.documentElement.style.setProperty('--hdsz', hd.value+'pt');
+    document.documentElement.style.setProperty('--jtsz', jt.value+'pt');
     upd(); snippet();
   }
   function pages(){
@@ -170,9 +172,9 @@ li .k{color:var(--muted);font-style:italic}
     }
   }
   function snippet(){
-    document.getElementById('devSnippet').value="font-family:"+fs.value+"\nfont-size:"+sz.value+"pt / line-height:"+lh.value;
+    document.getElementById('devSnippet').value="font-family:"+fs.value+"\nfont-size:"+sz.value+"pt / line-height:"+lh.value+" / h2:"+hd.value+"pt / titles:"+jt.value+"pt";
   }
-  fs.addEventListener('change',apply);sz.addEventListener('input',apply);lh.addEventListener('input',apply);
+  fs.addEventListener('change',apply);sz.addEventListener('input',apply);lh.addEventListener('input',apply);hd.addEventListener('input',apply);jt.addEventListener('input',apply);
   document.getElementById('guidesToggle').addEventListener('change',drawGuides);
   document.body.style.position='relative';
   snippet();

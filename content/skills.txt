@@ -1,8 +1,9 @@
 <h2>Technical Skills</h2>
 <div class="skills">
-<p><b>Languages:</b> Python, Kotlin, Java, Rust, Go, C#, C/C++, SQL, Bash</p>
-<p><b>Infrastructure:</b> Kubernetes, Terraform, Jenkins (CI/CD), Linux, Git, Docker, AWS, Prometheus, Grafana</p>
-<p><b>Data &amp; Tools:</b> Kafka, PostgreSQL, Redshift, Athena, Splunk, Streamlit, MongoDB</p>
-<p><b>AI/ML:</b> MCP servers, RAG knowledge bases, LLM evals, LangChain, PyTorch, TensorFlow, scikit-learn, pandas</p>
+<p><b>Languages:</b> Python, Kotlin, Java, C#, C/C++, Go, SQL, Rust, Bash, TypeScript/JavaScript</p>
+<p><b>Infrastructure:</b> Kubernetes, Terraform, Jenkins (CI/CD), Linux, Docker, AWS, Prometheus, Grafana</p>
+<p><b>Data &amp; Tools:</b> Kafka, PostgreSQL, Redshift, Athena, Splunk, Streamlit, MongoDB, SQLite, Git</p>
+<p><b>AI/ML:</b> MCP servers, RAG knowledge bases, LLM evals, LiteLLM, LangChain, PyTorch, TensorFlow, scikit-learn, pandas</p>
 <p><b>Focus:</b> Agent infrastructure, event-driven microservices, A/B testing, event analytics, distributed systems, security</p>
 </div>
+

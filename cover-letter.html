@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thomas Amon - Cover Letter</title>
+<style>
+@page{size:letter;margin:0}
+:root{--ink:#1f2b1e;--muted:#5a6158;--rule:#ccd8c8;--acc:#1f7a3d;--hot:#c0392b}
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:var(--ink);font-family:Tahoma,Geneva,sans-serif;font-size:9.8pt;line-height:1.49;max-width:8.5in;margin:0 auto;padding:0.55in}
+header{text-align:center;margin-bottom:4pt}
+h1{font-size:19pt;letter-spacing:-0.02em;line-height:1.1}
+.contact{color:var(--muted);font-size:8.6pt;margin-top:2pt}
+.contact a{color:var(--muted);text-decoration:none}
+p.sum{text-align:center;color:var(--ink);margin-top:4pt}
+#letter{margin-top:14pt;white-space:pre-wrap}
+#letter p{margin-bottom:7pt}
+#letter ul{padding-left:11pt;margin:1pt 0 7pt}
+#letter li{margin-bottom:1.8pt}
+#letter li::marker{color:var(--hot)}
+.editor{margin:14pt 0 0;padding-top:10pt;border-top:1px dashed var(--rule)}
+.editor label{display:block;font-size:8.6pt;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3pt}
+textarea{width:100%;min-height:320px;font:inherit;font-size:10pt;line-height:1.45;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:8pt;resize:vertical}
+button{margin-top:7pt;background:var(--acc);color:#fff;border:none;border-radius:5px;padding:.5rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:var(--hot)}
+@media print{.editor{display:none}body{padding:0.55in;max-width:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Thomas Amon</h1>
+<div class="contact">Santa Barbara, CA | <a href="mailto:me@tompamon.com">me@tompamon.com</a> | <a href="https://github.com/tompozompo">github.com/tompozompo</a> | <a href="https://www.linkedin.com/in/thomasamon/">linkedin.com/in/thomasamon</a></div>
+<p class="sum">Backend platform engineer with 7+ years building A/B infrastructure, LLM tools, coding agents, and distributed systems.</p>
+</header>
+
+<div id="letter"></div>
+
+<div class="editor">
+<label for="src">Letter text - blank line = new paragraph, "- " = bullet</label>
+<textarea id="src" placeholder="Write your letter here. Blank line = new paragraph, &quot;- &quot; = bullet."></textarea>
+<button id="go" type="button">Generate PDF</button>
+</div>
+
+<script>
+const src = document.getElementById('src');
+const out = document.getElementById('letter');
+
+function paragraphs() {
+  return src.value.replace(/\r\n/g, '\n').split(/\n{2,}/)
+    .map(b => b.split('\n').map(l => l.trimEnd()).filter(Boolean))
+    .filter(lines => lines.length);
+}
+
+function render() {
+  out.replaceChildren();
+  for (const lines of paragraphs()) {
+    if (lines.every(l => l.startsWith('- '))) {
+      const ul = document.createElement('ul');
+      for (const l of lines) {
+        const li = document.createElement('li');
+        li.textContent = l.slice(2);
+        ul.append(li);
+      }
+      out.append(ul);
+    } else {
+      const p = document.createElement('p');
+      p.textContent = lines.join('\n');
+      out.append(p);
+    }
+  }
+}
+
+src.addEventListener('input', render);
+document.getElementById('go').addEventListener('click', () => { render(); window.print(); });
+render();
+</script>
+</body>
+</html>

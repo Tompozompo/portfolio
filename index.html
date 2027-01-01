@@ -19,13 +19,14 @@ h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.14em;color:var(--mu
 .tabbar button{background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;padding:.5rem .8rem;font:inherit;font-size:.95rem;font-weight:600;color:var(--muted);cursor:pointer}
 .tabbar button:hover{color:var(--hot)}
 .tabbar button[aria-selected="true"]{color:var(--acc);border-color:var(--acc)}
-.panel{display:none;padding:1.1rem .1rem 0;gap:1rem;align-items:baseline;flex-wrap:wrap}
-.panel.on{display:flex}
-.panel p{color:var(--muted);font-size:.95rem;line-height:1.45;flex:1 1 18rem}
-.panel a.open{font-weight:600;color:var(--acc);text-decoration:none;white-space:nowrap}
-.panel a.open:hover{color:var(--hot)}
-.logos{display:flex;flex-wrap:wrap;gap:.55rem}
-.logos img{width:26px;height:26px;display:block;filter:grayscale(1);opacity:.55;transition:opacity .15s,filter .15s}
+.panel{display:none;padding:1.1rem .1rem 0}
+.panel.on{display:block}
+.pbody{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
+.pbody p{color:var(--muted);font-size:.95rem;line-height:1.45;flex:1 1 18rem}
+.pbody a.open{font-weight:600;color:var(--acc);text-decoration:none;white-space:nowrap}
+.pbody a.open:hover{color:var(--hot)}
+.logos{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.9rem}
+.logos img{width:24px;height:24px;display:block;filter:grayscale(1);opacity:.55;transition:opacity .15s,filter .15s}
 .logos img:hover{filter:none;opacity:1}
 footer{margin-top:3.5rem;padding-top:1rem;border-top:1px solid var(--rule);color:var(--muted);font-size:.85rem;display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap}
 footer a{color:var(--muted);text-decoration:none}
@@ -53,7 +54,7 @@ footer .spring{flex:1}
 <img class="avatar" src="assets/avatar.jpg" alt="Thomas Amon" width="72" height="72">
 <div>
 <h1>Thomas Amon</h1>
-<p class="tagline">Backend platform engineer · Santa Barbara, CA</p>
+<p class="tagline">Backend platform engineer</p>
 </div>
 </div>
 
@@ -64,63 +65,48 @@ footer .spring{flex:1}
 <button role="tab" aria-selected="false" data-panel="p-cover">Cover Letter</button>
 <button role="tab" aria-selected="false" data-panel="p-rsvp">RSVP Reader</button>
 </div>
+
 <div class="panel on" id="p-resume" role="tabpanel">
+<div class="pbody">
 <p>Live typography controls, then print to one page. The PDF is built from the same HTML.</p>
 <a class="open" href="resume.html">Open résumé →</a>
 </div>
+<div class="logos">
+<img src="assets/logos/html5.svg" alt="HTML5" title="HTML5" loading="lazy">
+<img src="assets/logos/css3.svg" alt="CSS3" title="CSS3" loading="lazy">
+<img src="assets/logos/nodedotjs.svg" alt="Node.js" title="Node.js" loading="lazy">
+<img src="assets/logos/puppeteer.svg" alt="Puppeteer" title="Puppeteer" loading="lazy">
+<img src="assets/logos/cloudflarepages.svg" alt="Cloudflare Pages" title="Cloudflare Pages" loading="lazy">
+</div>
+</div>
+
 <div class="panel" id="p-cover" role="tabpanel">
+<div class="pbody">
 <p>Paste the letter, pick a font, print to PDF. Header and styling match the résumé.</p>
 <a class="open" href="cover-letter.html">Open cover letter →</a>
 </div>
+<div class="logos">
+<img src="assets/logos/html5.svg" alt="HTML5" title="HTML5" loading="lazy">
+<img src="assets/logos/css3.svg" alt="CSS3" title="CSS3" loading="lazy">
+</div>
+</div>
+
 <div class="panel" id="p-rsvp" role="tabpanel">
+<div class="pbody">
 <p>Speed-read any text, or stream an LLM response into the reader word by word, synced with audio.</p>
 <a class="open" href="https://github.com/tompozompo/rsvp-cli">Open on GitHub →</a>
 </div>
-</section>
-
-<section>
-<h2>Stack</h2>
 <div class="logos">
 <img src="assets/logos/python.svg" alt="Python" title="Python" loading="lazy">
-<img src="assets/logos/kotlin.svg" alt="Kotlin" title="Kotlin" loading="lazy">
-<img src="assets/logos/java.svg" alt="Java" title="Java" loading="lazy">
-<img src="assets/logos/csharp.svg" alt="C#" title="C#" loading="lazy">
-<img src="assets/logos/cpp.svg" alt="C++" title="C++" loading="lazy">
-<img src="assets/logos/c.svg" alt="C" title="C" loading="lazy">
-<img src="assets/logos/go.svg" alt="Go" title="Go" loading="lazy">
-<img src="assets/logos/rust.svg" alt="Rust" title="Rust" loading="lazy">
-<img src="assets/logos/bash.svg" alt="Bash" title="Bash" loading="lazy">
-<img src="assets/logos/typescript.svg" alt="TypeScript" title="TypeScript" loading="lazy">
-<img src="assets/logos/javascript.svg" alt="JavaScript" title="JavaScript" loading="lazy">
-<img src="assets/logos/kubernetes.svg" alt="Kubernetes" title="Kubernetes" loading="lazy">
-<img src="assets/logos/terraform.svg" alt="Terraform" title="Terraform" loading="lazy">
-<img src="assets/logos/docker.svg" alt="Docker" title="Docker" loading="lazy">
-<img src="assets/logos/aws.svg" alt="AWS" title="AWS" loading="lazy">
-<img src="assets/logos/kafka.svg" alt="Kafka" title="Kafka" loading="lazy">
-<img src="assets/logos/postgres.svg" alt="PostgreSQL" title="PostgreSQL" loading="lazy">
-<img src="assets/logos/redshift.svg" alt="Redshift" title="Redshift" loading="lazy">
-<img src="assets/logos/sqlite.svg" alt="SQLite" title="SQLite" loading="lazy">
-<img src="assets/logos/mongodb.svg" alt="MongoDB" title="MongoDB" loading="lazy">
-<img src="assets/logos/splunk.svg" alt="Splunk" title="Splunk" loading="lazy">
-<img src="assets/logos/prometheus.svg" alt="Prometheus" title="Prometheus" loading="lazy">
-<img src="assets/logos/grafana.svg" alt="Grafana" title="Grafana" loading="lazy">
-<img src="assets/logos/jenkins.svg" alt="Jenkins" title="Jenkins" loading="lazy">
+<img src="assets/logos/gtk.svg" alt="GTK" title="GTK" loading="lazy">
+<img src="assets/logos/gnome.svg" alt="GNOME" title="GNOME" loading="lazy">
+<img src="assets/logos/numpy.svg" alt="NumPy" title="NumPy" loading="lazy">
 <img src="assets/logos/linux.svg" alt="Linux" title="Linux" loading="lazy">
-<img src="assets/logos/git.svg" alt="Git" title="Git" loading="lazy">
-<img src="assets/logos/streamlit.svg" alt="Streamlit" title="Streamlit" loading="lazy">
-<img src="assets/logos/pytorch.svg" alt="PyTorch" title="PyTorch" loading="lazy">
-<img src="assets/logos/tensorflow.svg" alt="TensorFlow" title="TensorFlow" loading="lazy">
-<img src="assets/logos/scikitlearn.svg" alt="scikit-learn" title="scikit-learn" loading="lazy">
-<img src="assets/logos/pandas.svg" alt="pandas" title="pandas" loading="lazy">
-<img src="assets/logos/claude.svg" alt="Claude" title="Claude" loading="lazy">
-<img src="assets/logos/langchain.svg" alt="LangChain" title="LangChain" loading="lazy">
-<img src="assets/logos/ollama.svg" alt="Ollama" title="Ollama" loading="lazy">
-<img src="assets/logos/cloudflare.svg" alt="Cloudflare" title="Cloudflare" loading="lazy">
+</div>
 </div>
 </section>
 
 <footer>
-<span>Santa Barbara, CA</span>
 <span class="spring"></span>
 <a href="https://github.com/tompozompo">GitHub</a>
 <a href="https://www.linkedin.com/in/thomasamon/">LinkedIn</a>

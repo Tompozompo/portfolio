@@ -10,6 +10,4 @@
 .site-nav .icon{display:inline-flex;color:var(--muted)}
 .site-nav .icon:hover{color:var(--hot)}
 .site-nav .icon svg{width:20px;height:20px;display:block}
-.site-nav .pill{font-weight:600;font-size:.85rem;color:var(--acc);border:1px solid var(--rule);border-radius:999px;padding:.3em .8em}
-.site-nav .pill:hover{color:#fff;background:var(--acc);border-color:var(--acc)}
 @media print{.site-nav{display:none!important}}

@@ -1,0 +1,15 @@
+:root{--ink:#1f2b1e;--muted:#5a6158;--acc:#1f7a3d;--hot:#c0392b;--rule:#ccd8c8}
+.site-nav{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;max-width:56rem;margin:0 auto;padding:.9rem 1.25rem;font-family:Calibri,Carlito,'Segoe UI',sans-serif;font-size:.95rem;line-height:1}
+.site-nav a{text-decoration:none}
+.site-nav .brand{font-size:1.15rem;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.site-nav .tabs{display:flex;gap:1.25rem}
+.site-nav .tabs a{color:var(--muted);font-weight:600;padding:.3rem 0;border-bottom:2px solid transparent}
+.site-nav .tabs a:hover{color:var(--hot)}
+.site-nav .tabs a[aria-current]{color:var(--acc);border-color:var(--acc)}
+.site-nav .spacer{flex:1 1 auto}
+.site-nav .icon{display:inline-flex;color:var(--muted)}
+.site-nav .icon:hover{color:var(--hot)}
+.site-nav .icon svg{width:20px;height:20px;display:block}
+.site-nav .pill{font-weight:600;font-size:.85rem;color:var(--acc);border:1px solid var(--rule);border-radius:999px;padding:.3em .8em}
+.site-nav .pill:hover{color:#fff;background:var(--acc);border-color:var(--acc)}
+@media print{.site-nav{display:none!important}}
